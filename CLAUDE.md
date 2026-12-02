@@ -49,7 +49,7 @@ python -m iot_lab.main          # press 'q' in the preview window to quit
   unless `HEADLESS = True`.
 
 ## Architecture
-Up to six threads (camera, inference, event writer, AWS forwarder, DHT sensor, main/GUI) coordinated with `threading.Event`s and a queue, wired together in `src/iot_lab/main.py`:
+Up to seven threads (camera, inference, event writer, AWS forwarder, DHT sensor, MQTT bridge, main/GUI) coordinated with `threading.Event`s and a queue, wired together in `src/iot_lab/main.py`:
 
 | Component | File | Role |
 |---|---|---|
@@ -60,6 +60,7 @@ Up to six threads (camera, inference, event writer, AWS forwarder, DHT sensor, m
 | `EventWriter` | `src/iot_lab/threads/event_writer.py` | Consumer: drains the queue into SQLite, one insert per event; stops on a `None` sentinel |
 | `SQLiteHandler` | `src/iot_lab/sqlite_handler.py` | Storage only: `events` table, `tracks` view, `readings` table (JSON `payload`), `consumer_offsets` cursors, WAL mode. Must be created inside the thread that uses it |
 | `DHTSensor` | `src/iot_lab/threads/dht_sensor.py` | Producer (if `ENABLE_DHT`): reads the DHT11 every 3 s and writes `readings` rows directly (no queue), waking the forwarder |
+| `MQTTBridge` | `src/iot_lab/threads/mqtt_bridge.py` | Producer (if `ENABLE_MQTT`): subscribes to `sensors/+` on the Pi's local Mosquitto and writes each message as a `readings` row, stamped on receipt, waking the forwarder |
 | `AWSForwarder` | `src/iot_lab/threads/aws_forwarder.py` | Store-and-forward over streams (detections, readings): each reads rows after its own cursor, publishes in batches, advances the cursor only when the whole batch is acked |
 | `detection_assistant` | `src/iot_lab/detection_assistant.py` | **Separate process.** Read-only SQLite queries (the only code that reads data) + Ollama model that only routes questions to them and phrases results |
 | `agent` | `src/iot_lab/agent.py` | **Separate process**, alongside the assistant. LangGraph state machine (guard → plan → check → act → … → respond) over the assistant's functions, `rag.retrieve` and `latest_reading` as tools; bounded steps, hard allow-list |
@@ -118,6 +119,9 @@ decision rather than editing an accepted one.
   The guard sits next to the publish (`commands.issue()`); only the user's own
   words authorize a command, never the model or tool output. Device re-checks,
   boots off, auto-off failsafe; acks on `sensors/esp32/ack`.
+- `0013-mqtt-sensor-ingest.md` (Ben): networked sensors (ESP32) publish to a
+  local Mosquitto on the Pi; an `MQTTBridge` thread in `main.py` writes them
+  to `readings`, so they reuse SQLite durability and the forwarder.
 
 ## Current state (in progress)
 - Open issues, pending decisions, and next steps: `docs/open-issues.md`.
@@ -129,6 +133,8 @@ decision rather than editing an accepted one.
 - DHT11: `ENABLE_DHT` / `DHT_SENSOR_ID` / `DHT_PIN` in `main.py` (off by default;
   Pi only, `pip install -e ".[pi]"`). Inspect with
   `sqlite3 logs/events.db "SELECT * FROM readings ORDER BY id DESC LIMIT 5"`.
+- MQTT ingest: `ENABLE_MQTT` / `MQTT_HOST` / `MQTT_PORT` / `MQTT_TOPIC` in `main.py`
+  (off by default; needs Mosquitto running on the Pi).
 - AWS config: `ENABLE_AWS` / `AWS_CLIENT_ID` in `main.py`, `AWS_ENDPOINT` in
   `.env`, certs in `certs/`. Cloud-side setup: `docs/aws-setup.md`.
 - Check upload progress: `sqlite3 logs/events.db "SELECT * FROM consumer_offsets"`.
