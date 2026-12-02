@@ -96,11 +96,6 @@ Living list of known problems, pending decisions, and next steps. Last updated
     can publish to `commands/esp32` and skip the agent's guard. Fine for the
     demo; beyond it, add broker auth + an ACL (only `agent-commands` may
     publish `commands/#`).
-29. **ADR numbering vs `feat/esp_mqtt`.** Ben's branch has its MQTT ingest ADR
-    as `0010` and the old (pre-package) layout. When it's rebased: renumber
-    it (0013), move `mqtt_bridge.py` to `src/iot_lab/threads/`, and keep this
-    branch's `esp32_mqtt.ino` (a superset of his: it adds commands and a
-    `cooling_on` field).
 
 ## AWS
 
