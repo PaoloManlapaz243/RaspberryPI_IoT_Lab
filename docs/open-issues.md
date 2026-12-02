@@ -1,7 +1,7 @@
 # Open Issues
 
 Living list of known problems, pending decisions, and next steps. Last updated
-2026-10-08. Remove an item in the same commit that resolves it.
+2026-11-09. Remove an item in the same commit that resolves it.
 
 ## Current state (2026-10-08)
 
@@ -49,6 +49,23 @@ Living list of known problems, pending decisions, and next steps. Last updated
 9. **Not measured on the Pi.** Run `python evals/eval_assistant.py --held-out` on
    the Pi with `main.py` running (latency and accuracy under YOLO load). Ollama
    and gemma2:2b must be installed there.
+23. **Guard declines some docs questions.** The code guard runs before
+    routing and is tuned for the detection log, so a how-to question with
+    "how long"/"duration" or a clock time ("how long does the forwarder
+    wait?") is declined as `unclear` instead of reaching `docs` (ADR 0010).
+    Fix idea: narrow the guard per intent.
+24. **Docs eval cases not yet run.** 5 tuning + 4 held-out cases for the
+    `docs` intent (plus one held-out near-miss) were added before any run. Run the eval and record the
+    numbers here; check whether existing questions (e.g. "what kinds of
+    things can you detect?") now misroute to `docs`.
+
+25. **Agent eval not yet run** (ADR 0011). `eval_agent.py` cases were written
+    before any run; record tuning + held-out scores here, and on the Pi.
+    Decide whether the agent needs its own gate before it's demoed.
+26. **Agent vs. assistant.** The agent runs alongside the assistant (decided
+    2026-11-09). Revisit once both are measured: if the agent covers the
+    router's cases at similar accuracy and acceptable Pi latency, retire the
+    router.
 
 ## Detector pipeline
 
@@ -67,6 +84,23 @@ Living list of known problems, pending decisions, and next steps. Last updated
     next run starts.
 14. **`CameraHandler` calls `exit()` in its constructor** (`src/iot_lab/threads/camera.py`);
     it should raise. Also, width/height defaults are portrait (480×640).
+
+## ESP32 commands (ADR 0012)
+
+27. **Sketch not compiled yet.** `ESP/esp32_mqtt/esp32_mqtt.ino` (commands +
+    ack + failsafe) was written without a toolchain. Compile and flash it in
+    the Arduino IDE (ESP32 core, PubSubClient, ArduinoJson **v6**), then demo:
+    `python -m iot_lab.agent` → "turn the fan on" → onboard LED on, reply
+    says "confirmed by the ESP32".
+28. **Open broker.** Mosquitto is anonymous on `PiNet`, so any hotspot client
+    can publish to `commands/esp32` and skip the agent's guard. Fine for the
+    demo; beyond it, add broker auth + an ACL (only `agent-commands` may
+    publish `commands/#`).
+29. **ADR numbering vs `feat/esp_mqtt`.** Ben's branch has its MQTT ingest ADR
+    as `0010` and the old (pre-package) layout. When it's rebased: renumber
+    it (0013), move `mqtt_bridge.py` to `src/iot_lab/threads/`, and keep this
+    branch's `esp32_mqtt.ino` (a superset of his: it adds commands and a
+    `cooling_on` field).
 
 ## AWS
 
@@ -89,7 +123,8 @@ Living list of known problems, pending decisions, and next steps. Last updated
 21. **An existing Pi database** may have the first version's `readings` table
     without the JSON check. Once it's uploaded, drop it (see ADR 0009).
 22. **The assistant can't answer temperature questions yet.** That needs a
-    new function over `readings` (ADRs 0004–0007 checklist).
+    new function over `readings` (ADRs 0004–0007 checklist). The agent can
+    (`latest_reading`, ADR 0011); latest values only, no history or averages.
 
 ## Housekeeping
 
@@ -103,5 +138,6 @@ Living list of known problems, pending decisions, and next steps. Last updated
 1. Decide #1 (gate) and #2 (Ben's functions) with the group.
 2. #10 tracker tuning: it affects every count the assistant reports.
 3. #9 Pi measurement.
-4. Off-topic chat feature (once #1 is settled), then the LangGraph work
-   (the `langraph` branch was empty and is gone).
+4. Off-topic chat feature (once #1 is settled).
+5. Run and record `eval_agent.py` (#25); flash and demo the ESP32 (#27).
+6. Merge `feat/esp_mqtt` (#29) so ESP32 readings reach `latest_reading`.

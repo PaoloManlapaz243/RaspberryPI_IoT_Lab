@@ -64,13 +64,48 @@ python -m iot_lab.detection_assistant
 Try: "is anyone there?", "how many people came by in the last hour?",
 "when did you last see a dog?"
 
+To also answer how-to questions about the system from its docs ("where should
+the temperature sensor go?"), build the doc index once (and again after editing
+docs):
+
+```shell
+pip install -e ".[rag]"
+ollama pull nomic-embed-text
+python -m iot_lab.rag build
+```
+
 How a question becomes a reply: [`docs/assistant-flow.md`](docs/assistant-flow.md).
+
+### The agent (multi-step questions)
+
+`iot_lab.agent` is a LangGraph agent that runs alongside the assistant and can
+use several tools for one question ("is it hot and is anyone here?"), including
+the docs. Design: [ADR 0011](docs/adr/0011-langgraph-agent.md).
+
+```shell
+pip install -e ".[agent,rag]"
+python -m iot_lab.agent
+```
+
+The agent can also switch the ESP32's cooling relay when you tell it to ("turn
+the fan on"). It never does so on its own ("it's hot in here" gets a
+recommendation), and every attempt is logged to `logs/commands.jsonl`. This needs
+Mosquitto on the Pi and the ESP32 running
+[`ESP/esp32_mqtt/esp32_mqtt.ino`](ESP/esp32_mqtt/esp32_mqtt.ino) (onboard LED =
+the "relay" for the demo). Watch the traffic with:
+
+```shell
+mosquitto_sub -h localhost -t 'commands/#' -t 'sensors/esp32/ack' -v
+```
+
+Safety design: [ADR 0012](docs/adr/0012-command-and-control.md).
 
 ## 6. Tests and evals
 
 ```shell
 pytest                                      # unit tests: fast, no Ollama or camera
 python evals/eval_assistant.py --held-out   # routing score: needs Ollama, takes minutes
+python evals/eval_agent.py --held-out       # agent tool-choice score: needs Ollama
 ```
 
 Why they're separate: [ADR 0008](docs/adr/0008-project-layout.md).
