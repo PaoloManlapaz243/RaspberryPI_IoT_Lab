@@ -91,8 +91,9 @@ The agent can also switch the ESP32's cooling relay when you tell it to ("turn
 the fan on"). It never does so on its own ("it's hot in here" gets a
 recommendation), and every attempt is logged to `logs/commands.jsonl`. This needs
 Mosquitto on the Pi and the ESP32 running
-[`ESP/esp32_mqtt/esp32_mqtt.ino`](ESP/esp32_mqtt/esp32_mqtt.ino) (onboard LED =
-the "relay" for the demo). Watch the traffic with:
+[`ESP/esp32_mqtt/esp32_mqtt.ino`](ESP/esp32_mqtt/esp32_mqtt.ino) on a Seeed
+XIAO ESP32S3 (an external LED on D10 = the "relay" for the demo; wiring in the
+sketch header). Watch the traffic with:
 
 ```shell
 mosquitto_sub -h localhost -t 'commands/#' -t 'sensors/esp32/ack' -v

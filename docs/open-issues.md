@@ -89,8 +89,9 @@ Living list of known problems, pending decisions, and next steps. Last updated
 
 27. **Sketch not compiled yet.** `ESP/esp32_mqtt/esp32_mqtt.ino` (commands +
     ack + failsafe) was written without a toolchain. Compile and flash it in
-    the Arduino IDE (ESP32 core, PubSubClient, ArduinoJson **v6**), then demo:
-    `python -m iot_lab.agent` → "turn the fan on" → onboard LED on, reply
+    the Arduino IDE (ESP32 core, board **XIAO_ESP32S3**, PubSubClient,
+    ArduinoJson **v6**), then demo:
+    `python -m iot_lab.agent` → "turn the fan on" → external LED on D10 on, reply
     says "confirmed by the ESP32".
 28. **Open broker.** Mosquitto is anonymous on `PiNet`, so any hotspot client
     can publish to `commands/esp32` and skip the agent's guard. Fine for the

@@ -23,12 +23,19 @@
       command never arrives (Pi crashed, WiFi dropped)
 
   Libraries (Arduino Library Manager): PubSubClient, ArduinoJson (v6 API).
-  Board: Tools -> Board -> esp32 -> "ESP32 Dev Module".
+  Board: Seeed Studio XIAO ESP32S3 -> Tools -> Board -> esp32 -> "XIAO_ESP32S3"
+  (not the auto-detected "ESP32 Family Device", which fails with
+  "--chip '{build.mcu}'"). USB CDC On Boot: Enabled (the board's default), so
+  Serial goes over the USB-C port.
 
-  Wiring for the demo: none -- COOLING_PIN 2 is the onboard LED on most ESP32
-  dev boards. For a relay module: IN -> a free GPIO (set COOLING_PIN), VCC -> 5V
-  (or 3.3V, per the module), GND -> GND; many relay modules switch on a LOW
-  input, so set RELAY_ACTIVE_LOW accordingly.
+  Wiring for the demo: an external LED stands in for the cooling actuator.
+    D10 (GPIO9) -> 220-330 ohm resistor -> LED anode (long leg)
+    LED cathode (short leg, flat side) -> GND
+  The LED lights on HIGH (RELAY_ACTIVE_LOW = false); the pin is LOW at
+  power-up, so it boots off. ~5 mA at 3.3 V, well within the pin's limit.
+  Avoid D2 (GPIO3, a boot strapping pin) and D6/D7 (serial TX/RX).
+  To use a relay module instead: IN -> COOLING_PIN, VCC -> 3V3 or 5V (per the
+  module), GND -> GND, and set RELAY_ACTIVE_LOW to match the module's trigger.
 
   NOTE: the reading is still a TEST payload (a counter + fake temperature) so
   the whole pipeline can be verified before wiring a real sensor. Swap the two
@@ -54,8 +61,8 @@ const char* SENSOR_ID = "E1";                  // this sensor's id (DynamoDB par
 const unsigned long PUBLISH_EVERY_MS = 3000;   // 3 s between publishes
 
 // Actuator
-const int  COOLING_PIN = 2;                    // onboard LED for the demo; relay IN pin for real
-const bool RELAY_ACTIVE_LOW = false;           // true for relay modules that switch on LOW
+const int  COOLING_PIN = 9;                    // D10 (GPIO9): external LED via a 220-330 ohm resistor
+const bool RELAY_ACTIVE_LOW = false;           // LED lights on HIGH; true only for a LOW-triggered relay
 const unsigned long MAX_ON_MS = 10UL * 60UL * 1000UL;   // failsafe: auto-off after 10 min
 
 WiFiClient wifiClient;
