@@ -96,8 +96,9 @@ TOOL_DESCRIPTIONS = {
     "latest_reading":   "no args. The newest temperature/humidity (and other sensor) readings.",
     "docs":             "no args. Search the project's documentation for a how-to, setup, "
                         "wiring, or design question about THIS system.",
-    "set_cooling":      "on (true/false). Switch the cooling relay on the ESP32. ONLY when the "
-                        "user explicitly tells you to (\"turn the fan on\").",
+    "set_cooling":      "on (true/false). Switch the ESP32's cooling (fan/AC) on (true) or off "
+                        "(false). ONLY when the user explicitly tells you to switch it on or "
+                        "off (\"turn the fan on\", \"shut the AC off\").",
 }
 
 #Command tools -> the actuator they drive. The guard and the publish live in
